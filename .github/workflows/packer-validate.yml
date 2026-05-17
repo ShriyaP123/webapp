@@ -1,0 +1,54 @@
+name: Packer Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate-aws:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: 'latest'
+
+
+      - name: Initialize Packer (AWS)
+        run: |
+          cd packer/aws
+          packer init .
+
+      - name: Validate Packer template (AWS)
+        run: |
+          cd packer/aws
+          packer validate -syntax-only aws-ubuntu.pkr.hcl
+
+  validate-gcp:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@main
+        with:
+          version: 'latest'
+
+
+
+      - name: Initialize Packer (GCP)
+        run: |
+          cd packer/gcp
+          packer init .
+
+      - name: Validate Packer template (GCP)
+        run: |
+          cd packer/gcp
+          packer validate -syntax-only gcp-ubuntu.pkr.hcl

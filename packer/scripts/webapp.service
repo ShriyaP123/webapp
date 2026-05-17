@@ -1,0 +1,38 @@
+[Unit]
+Description=CSYE 6225 Web Application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=csye6225
+Group=csye6225
+WorkingDirectory=/opt/webapp
+
+# Reads DB_URL, DB_USERNAME, DB_PASSWORD, S3_BUCKET_NAME, AWS_REGION
+# from Terraform-injected /etc/environment
+EnvironmentFile=/etc/environment
+
+Environment="SPRING_PROFILES_ACTIVE=prod"
+Environment="SERVER_PORT=8080"
+Environment="JAVA_OPTS=-Xmx512m -Xms256m"
+
+# Validate that critical env vars are present before starting
+ExecStartPre=/bin/bash -c 'test -n "$DB_URL" || (echo "DB_URL is not set" && exit 1)'
+ExecStartPre=/bin/bash -c 'test -n "$DB_USERNAME" || (echo "DB_USERNAME is not set" && exit 1)'
+ExecStartPre=/bin/bash -c 'test -n "$DB_PASSWORD" || (echo "DB_PASSWORD is not set" && exit 1)'
+ExecStartPre=/bin/bash -c 'test -n "$S3_BUCKET_NAME" || (echo "S3_BUCKET_NAME is not set" && exit 1)'
+
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/webapp/webapp.jar
+
+Restart=on-failure
+RestartSec=10
+
+NoNewPrivileges=true
+PrivateTmp=true
+
+StandardOutput=append:/var/log/webapp/application.log
+StandardError=append:/var/log/webapp/error.log
+
+[Install]
+WantedBy=multi-user.target

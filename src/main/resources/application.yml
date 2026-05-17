@@ -1,0 +1,54 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/cloud_native_app}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:1608}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # Multipart file upload config (needed for syllabus upload)
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+server:
+  port: 8080
+  address: 0.0.0.0
+
+# AWS S3 config — values injected via EC2 User Data environment variables
+aws:
+  s3:
+    bucket-name: ${S3_BUCKET_NAME}
+  region: ${AWS_REGION:us-east-1}
+
+# ── NEW: Logging ───────────────────────────────────────────────────────────────
+# Writes logs to files that the CloudWatch agent tails.
+# /var/log/webapp/ is created by Packer and owned by csye6225.
+logging:
+  file:
+    path: ${LOG_PATH:/var/log/webapp}
+  pattern:
+    # Format: 2025-03-14 10:22:01 [http-nio-8080-exec-1] INFO  c.c.w.UserController - message
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    console: "%d{HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.csye6225: DEBUG          # your package — verbose during dev
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG     # logs every SQL query
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE  # logs query params

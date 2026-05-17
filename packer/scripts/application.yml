@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/cloud_native_app}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:1608}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update   # use 'update' or 'none' if you prefer
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    # Optional: set default locations for migrations
+    locations: classpath:db/migration
+    baseline-on-migrate: true   # avoids errors if DB already has tables
+
+server:
+  port: 8080

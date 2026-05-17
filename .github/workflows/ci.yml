@@ -1,0 +1,86 @@
+name: Java CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD || 'test_password_1608' }}
+          MYSQL_DATABASE: ${{ secrets.MYSQL_DATABASE || 'cloud_native_app' }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper/
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Wait for MySQL
+        run: |
+          MYSQL_USER="${{ secrets.MYSQL_USERNAME || 'root' }}"
+          MYSQL_PASS="${{ secrets.MYSQL_ROOT_PASSWORD || 'test_password_1608' }}"
+          echo "Waiting for MySQL to be ready..."
+          for i in {1..30}; do
+            if mysqladmin ping -h 127.0.0.1 -u "$MYSQL_USER" -p"$MYSQL_PASS" --silent; then
+              echo "MySQL is ready!"
+              break
+            fi
+            echo "Waiting for MySQL... ($i/30)"
+            sleep 2
+          done
+
+      - name: Build and Test with Gradle
+        run: ./gradlew clean build --info
+        env:
+          DB_URL: jdbc:mysql://127.0.0.1:3306/cloud_native_app
+          DB_USERNAME: root
+          DB_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD || 'test_password_1608' }}
+          S3_BUCKET_NAME: test-bucket
+          AWS_REGION: us-east-1
+          SNS_TOPIC_ARN: arn:aws:sns:us-east-1:123456789012:test-topic
+          AWS_ACCESS_KEY_ID: test-key
+          AWS_SECRET_ACCESS_KEY: test-secret
+          AWS_EC2_METADATA_DISABLED: "true"
+          JAVA_TOOL_OPTIONS: "-Daws.ec2MetadataDisabled=true -Dcom.amazonaws.sdk.disableEc2Metadata=true"
+          LOG_PATH: /tmp/webapp-logs
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Daws.ec2MetadataDisabled=true"
+          SPRING_JPA_HIBERNATE_DDL_AUTO: update
